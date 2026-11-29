@@ -150,4 +150,34 @@ public class RecurringScheduleTests
         Assert.Throws<ArgumentOutOfRangeException>(
             () => RecurringSchedule.NextChargeDates(D(9999, 12, 20), frequency, 3));
     }
+
+    [Theory]
+    [InlineData(GivingFrequency.Weekly)]
+    [InlineData(GivingFrequency.Fortnightly)]
+    [InlineData(GivingFrequency.Monthly)]
+    public void IntMaxValueCount_ThrowsArgumentOutOfRange_WithoutAllocating(GivingFrequency frequency)
+    {
+        // Must throw before reserving room for int.MaxValue items,
+        // so no OutOfMemoryException.
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
+            () => RecurringSchedule.NextChargeDates(D(2026, 1, 1), frequency, int.MaxValue));
+
+        Assert.Equal("count", ex.ParamName);
+    }
+
+    [Fact]
+    public void Monthly_LastChargeOnMaxMonth_IsAllowed()
+    {
+        var dates = RecurringSchedule.NextChargeDates(D(9999, 10, 31), GivingFrequency.Monthly, 3);
+
+        Assert.Equal([D(9999, 10, 31), D(9999, 11, 30), D(9999, 12, 31)], dates);
+    }
+
+    [Fact]
+    public void Weekly_LastChargeOnMaxDate_IsAllowed()
+    {
+        var dates = RecurringSchedule.NextChargeDates(D(9999, 12, 17), GivingFrequency.Weekly, 3);
+
+        Assert.Equal([D(9999, 12, 17), D(9999, 12, 24), D(9999, 12, 31)], dates);
+    }
 }

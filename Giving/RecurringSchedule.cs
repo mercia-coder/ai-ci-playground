@@ -52,13 +52,24 @@ public static class RecurringSchedule
                 nameof(frequency), frequency, "Unknown giving frequency.");
         }
 
+        // Check that the last charge fits before DateOnly.MaxValue *before*
+        // allocating the list. Otherwise a huge count (e.g. int.MaxValue) would
+        // try to reserve gigabytes and fail with OutOfMemoryException instead of
+        // the documented ArgumentOutOfRangeException.
+        if (count > 0 && !LastChargeFits(chargeStartDate, frequency, count - 1L))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(count), count, "The schedule runs past the latest supported date.");
+        }
+
         var dates = new List<DateOnly>(count);
         for (int i = 0; i < count; i++)
         {
             dates.Add(frequency switch
             {
-                GivingFrequency.Weekly => AddDays(chargeStartDate, 7L * i),
-                GivingFrequency.Fortnightly => AddDays(chargeStartDate, 14L * i),
+                // Safe to cast: LastChargeFits has checked the largest offset.
+                GivingFrequency.Weekly => chargeStartDate.AddDays((int)(7L * i)),
+                GivingFrequency.Fortnightly => chargeStartDate.AddDays((int)(14L * i)),
                 // DateOnly.AddMonths clamps to the last day of shorter months.
                 // Offsetting from the start date each time lets the day return to
                 // the 31st instead of drifting down to 28/30.
@@ -70,14 +81,20 @@ public static class RecurringSchedule
         return dates;
     }
 
-    private static DateOnly AddDays(DateOnly date, long days)
+    /// <summary>
+    /// Whether the charge <paramref name="lastIndex"/> steps after the start date
+    /// is on or before <see cref="DateOnly.MaxValue"/>.
+    /// </summary>
+    private static bool LastChargeFits(DateOnly start, GivingFrequency frequency, long lastIndex)
     {
-        if (days > DateOnly.MaxValue.DayNumber - date.DayNumber)
+        if (frequency == GivingFrequency.Monthly)
         {
-            throw new ArgumentOutOfRangeException(
-                nameof(days), "The schedule runs past the latest supported date.");
+            long monthsLeft = (DateOnly.MaxValue.Year - start.Year) * 12L
+                + (DateOnly.MaxValue.Month - start.Month);
+            return lastIndex <= monthsLeft;
         }
 
-        return date.AddDays((int)days);
+        long step = frequency == GivingFrequency.Weekly ? 7L : 14L;
+        return step * lastIndex <= DateOnly.MaxValue.DayNumber - start.DayNumber;
     }
 }
