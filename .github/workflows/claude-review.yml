@@ -1,0 +1,37 @@
+name: Claude Auto Review
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Claude review
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Review this pull request. Check:
+            - every rule in CLAUDE.md (decimal for money, rounding, tests for every rule)
+            - money-rounding edge cases and missing tests
+            - anything that looks like a bug
+            Leave clear, specific comments. Do not approve or merge.
+          claude_args: |
+            --max-turns 10
+            --allowedTools "Bash(dotnet build),Bash(dotnet test),Bash(dotnet restore)"
