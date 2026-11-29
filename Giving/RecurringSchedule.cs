@@ -21,8 +21,9 @@ public enum GivingFrequency
 public static class RecurringSchedule
 {
     /// <summary>
-    /// Returns the next <paramref name="count"/> charge dates for a recurring gift.
-    /// The first charge is on <paramref name="chargeStartDate"/> itself.
+    /// Returns the first <paramref name="count"/> charge dates for a recurring gift,
+    /// counting from <paramref name="chargeStartDate"/>.
+    /// The first charge is on <paramref name="chargeStartDate"/> itself, even if that date is in the past.
     /// </summary>
     /// <remarks>
     /// Monthly dates are always calculated from the start date (not from the
@@ -37,7 +38,7 @@ public static class RecurringSchedule
     /// <paramref name="count"/> is negative, <paramref name="frequency"/> is not a
     /// known value, or the schedule would run past <see cref="DateOnly.MaxValue"/>.
     /// </exception>
-    public static IReadOnlyList<DateOnly> NextChargeDates(
+    public static IReadOnlyList<DateOnly> ChargeDates(
         DateOnly chargeStartDate, GivingFrequency frequency, int count)
     {
         if (count < 0)
