@@ -163,4 +163,33 @@ public class FeeCalculatorTests
         Assert.Equal(0.31m, result.Fee);
         Assert.Equal(0.01m, result.ChurchReceives);
     }
+
+    [Theory]
+    [InlineData("10.005")]
+    [InlineData("10.001")]
+    [InlineData("0.001")]
+    [InlineData("0.009")]
+    [InlineData("100.999")]
+    [InlineData("1000000.0001")]
+    public void GiftWithFractionOfCent_Throws(string gift)
+    {
+        decimal giftAmount = decimal.Parse(gift, CultureInfo.InvariantCulture);
+
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => FeeCalculator.Calculate(giftAmount, donorCoversFee: false));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => FeeCalculator.Calculate(giftAmount, donorCoversFee: true));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GiftWithTrailingZeros_IsAllowed(bool donorCoversFee)
+    {
+        // 10.000m has scale 3 but is still a whole number of cents.
+        var result = FeeCalculator.Calculate(10.000m, donorCoversFee);
+        var expected = FeeCalculator.Calculate(10.00m, donorCoversFee);
+
+        Assert.Equal(expected, result);
+    }
 }

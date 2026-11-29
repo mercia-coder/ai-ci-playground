@@ -24,13 +24,17 @@ public static class FeeCalculator
     /// <summary>
     /// Calculates the processing fee for a gift.
     /// </summary>
-    /// <param name="giftAmount">The gift amount. Must be greater than zero.</param>
+    /// <param name="giftAmount">
+    /// The gift amount. Must be greater than zero and in whole cents (at most two
+    /// decimal places, e.g. 10.05). Trailing zeros such as 10.050 are allowed.
+    /// </param>
     /// <param name="donorCoversFee">
     /// When true, the donor is charged extra so that, after the processor takes
     /// 2.9% + $0.30 of the total charge, the church receives the full gift amount.
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">
-    /// The gift is zero or less, or the donor does not cover the fee and the gift
+    /// The gift is zero or less, the gift has fractions of a cent (more than two
+    /// non-zero decimal places, e.g. 10.005), or the donor does not cover the fee and the gift
     /// is smaller than or equal to the fee (the church would receive nothing or a
     /// negative amount).
     /// </exception>
@@ -40,6 +44,13 @@ public static class FeeCalculator
         {
             throw new ArgumentOutOfRangeException(
                 nameof(giftAmount), giftAmount, "Gift amount must be greater than zero.");
+        }
+
+        if (giftAmount != Round(giftAmount))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(giftAmount), giftAmount,
+                "Gift amount must be in whole cents (at most two decimal places).");
         }
 
         if (donorCoversFee)
