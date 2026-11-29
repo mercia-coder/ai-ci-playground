@@ -31,7 +31,8 @@ public static class FeeCalculator
     /// </param>
     /// <exception cref="ArgumentOutOfRangeException">
     /// The gift is zero or less, or the donor does not cover the fee and the gift
-    /// is smaller than the fee (the church would receive a negative amount).
+    /// is smaller than or equal to the fee (the church would receive nothing or a
+    /// negative amount).
     /// </exception>
     public static FeeResult Calculate(decimal giftAmount, bool donorCoversFee = false)
     {
@@ -54,11 +55,12 @@ public static class FeeCalculator
         }
 
         decimal fee = Round(giftAmount * PercentageRate + FixedFee);
-        if (giftAmount < fee)
+        if (giftAmount <= fee)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(giftAmount), giftAmount,
-                $"Gift amount is smaller than the processing fee of {fee:0.00}. " +
+                $"Gift amount must be larger than the processing fee of {fee:0.00}, " +
+                "otherwise the church receives nothing. " +
                 "Choose a larger gift or let the donor cover the fee.");
         }
 

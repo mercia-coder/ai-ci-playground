@@ -136,13 +136,22 @@ public class FeeCalculatorTests
     }
 
     [Fact]
-    public void GiftEqualToFee_IsAllowed_ChurchReceivesZero()
+    public void GiftEqualToFee_DonorDoesNotCover_Throws()
     {
-        // 0.31 * 0.029 + 0.30 = 0.30899 -> 0.31, so the gift equals the fee (not smaller).
-        var result = FeeCalculator.Calculate(0.31m);
+        // 0.31 * 0.029 + 0.30 = 0.30899 -> 0.31, so the gift equals the fee
+        // and the church would receive 0.00.
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => FeeCalculator.Calculate(0.31m));
+    }
 
-        Assert.Equal(0.31m, result.Fee);
-        Assert.Equal(0.00m, result.ChurchReceives);
+    [Fact]
+    public void GiftEqualToFee_DonorCoversFee_IsAllowed()
+    {
+        var result = FeeCalculator.Calculate(0.31m, donorCoversFee: true);
+
+        // (0.31 + 0.30) / 0.971 = 0.6282... -> 0.63
+        Assert.Equal(0.63m, result.DonorCharged);
+        Assert.Equal(0.31m, result.ChurchReceives);
     }
 
     [Fact]
