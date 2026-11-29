@@ -22,7 +22,7 @@ public static class RecurringSchedule
 {
     /// <summary>
     /// Returns the next <paramref name="count"/> charge dates for a recurring gift.
-    /// The first charge is on <paramref name="startDate"/> itself.
+    /// The first charge is on <paramref name="chargeStartDate"/> itself.
     /// </summary>
     /// <remarks>
     /// Monthly dates are always calculated from the start date (not from the
@@ -30,7 +30,7 @@ public static class RecurringSchedule
     /// of shorter months (30th, or 28th/29th in February) and returns to the 31st
     /// in months that have one.
     /// </remarks>
-    /// <param name="startDate">The date of the first charge.</param>
+    /// <param name="chargeStartDate">The date of the first charge.</param>
     /// <param name="frequency">How often the gift is charged.</param>
     /// <param name="count">How many charge dates to return. Zero returns an empty list.</param>
     /// <exception cref="ArgumentOutOfRangeException">
@@ -38,7 +38,7 @@ public static class RecurringSchedule
     /// known value, or the schedule would run past <see cref="DateOnly.MaxValue"/>.
     /// </exception>
     public static IReadOnlyList<DateOnly> NextChargeDates(
-        DateOnly startDate, GivingFrequency frequency, int count)
+        DateOnly chargeStartDate, GivingFrequency frequency, int count)
     {
         if (count < 0)
         {
@@ -57,12 +57,12 @@ public static class RecurringSchedule
         {
             dates.Add(frequency switch
             {
-                GivingFrequency.Weekly => AddDays(startDate, 7L * i),
-                GivingFrequency.Fortnightly => AddDays(startDate, 14L * i),
+                GivingFrequency.Weekly => AddDays(chargeStartDate, 7L * i),
+                GivingFrequency.Fortnightly => AddDays(chargeStartDate, 14L * i),
                 // DateOnly.AddMonths clamps to the last day of shorter months.
                 // Offsetting from the start date each time lets the day return to
                 // the 31st instead of drifting down to 28/30.
-                GivingFrequency.Monthly => startDate.AddMonths(i),
+                GivingFrequency.Monthly => chargeStartDate.AddMonths(i),
                 _ => throw new InvalidOperationException("Unreachable."),
             });
         }
