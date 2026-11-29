@@ -21,6 +21,32 @@ public class RecurringScheduleTests
     }
 
     [Fact]
+    public void Weekly_CrossesLeapDay_CountsThe29th()
+    {
+        var dates = RecurringSchedule.NextChargeDates(D(2028, 2, 26), GivingFrequency.Weekly, 2);
+
+        // 26 Feb + 7 days = 4 Mar, because 2028 has a 29 February.
+        Assert.Equal([D(2028, 2, 26), D(2028, 3, 4)], dates);
+    }
+
+    [Fact]
+    public void Fortnightly_CrossesLeapDay_CountsThe29th()
+    {
+        var dates = RecurringSchedule.NextChargeDates(D(2028, 2, 20), GivingFrequency.Fortnightly, 2);
+
+        // 20 Feb + 14 days = 5 Mar, because 2028 has a 29 February.
+        Assert.Equal([D(2028, 2, 20), D(2028, 3, 5)], dates);
+    }
+
+    [Fact]
+    public void Fortnightly_CrossesYearEnd()
+    {
+        var dates = RecurringSchedule.NextChargeDates(D(2026, 12, 24), GivingFrequency.Fortnightly, 3);
+
+        Assert.Equal([D(2026, 12, 24), D(2027, 1, 7), D(2027, 1, 21)], dates);
+    }
+
+    [Fact]
     public void Monthly_SameDayOfMonth()
     {
         var dates = RecurringSchedule.NextChargeDates(D(2026, 1, 15), GivingFrequency.Monthly, 3);
@@ -66,8 +92,23 @@ public class RecurringScheduleTests
     {
         var dates = RecurringSchedule.NextChargeDates(D(2028, 2, 29), GivingFrequency.Monthly, 13);
 
-        Assert.Equal(D(2028, 3, 29), dates[1]);
-        Assert.Equal(D(2029, 2, 28), dates[12]);
+        Assert.Equal(
+            [
+                D(2028, 2, 29),
+                D(2028, 3, 29),
+                D(2028, 4, 29),
+                D(2028, 5, 29),
+                D(2028, 6, 29),
+                D(2028, 7, 29),
+                D(2028, 8, 29),
+                D(2028, 9, 29),
+                D(2028, 10, 29),
+                D(2028, 11, 29),
+                D(2028, 12, 29),
+                D(2029, 1, 29),
+                D(2029, 2, 28), // non-leap year -> last day of February
+            ],
+            dates);
     }
 
     [Fact]
@@ -147,8 +188,10 @@ public class RecurringScheduleTests
     [InlineData(GivingFrequency.Monthly)]
     public void ScheduleRunningPastMaxDate_Throws(GivingFrequency frequency)
     {
-        Assert.Throws<ArgumentOutOfRangeException>(
+        var ex = Assert.Throws<ArgumentOutOfRangeException>(
             () => RecurringSchedule.NextChargeDates(D(9999, 12, 20), frequency, 3));
+
+        Assert.Equal("count", ex.ParamName);
     }
 
     [Theory]
