@@ -38,7 +38,7 @@ public static class RecurringSchedule
     /// <paramref name="count"/> is negative, <paramref name="frequency"/> is not a
     /// known value, or the schedule would run past <see cref="DateOnly.MaxValue"/>.
     /// </exception>
-    public static IReadOnlyList<DateOnly> ChargeDates(
+    public static IReadOnlyList<DateOnly> NextChargeDates(
         DateOnly chargeStartDate, GivingFrequency frequency, int count)
     {
         if (count < 0)
