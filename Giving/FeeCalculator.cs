@@ -29,6 +29,10 @@ public static class FeeCalculator
     /// When true, the donor is charged extra so that, after the processor takes
     /// 2.9% + $0.30 of the total charge, the church receives the full gift amount.
     /// </param>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// The gift is zero or less, or the donor does not cover the fee and the gift
+    /// is smaller than the fee (the church would receive a negative amount).
+    /// </exception>
     public static FeeResult Calculate(decimal giftAmount, bool donorCoversFee = false)
     {
         if (giftAmount <= 0m)
@@ -50,6 +54,14 @@ public static class FeeCalculator
         }
 
         decimal fee = Round(giftAmount * PercentageRate + FixedFee);
+        if (giftAmount < fee)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(giftAmount), giftAmount,
+                $"Gift amount is smaller than the processing fee of {fee:0.00}. " +
+                "Choose a larger gift or let the donor cover the fee.");
+        }
+
         return new FeeResult(
             GiftAmount: giftAmount,
             Fee: fee,
